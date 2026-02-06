@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الصقر | م. مهند التهامي</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #0f172a; --accent: #fbbf24; --bg: #f8fafc; --card: #ffffff; --danger: #ef4444; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding: 0; }
+        
+        /* شاشة الدخول */
+        #loginOverlay { position: fixed; inset: 0; background: var(--primary); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .login-card { background: white; padding: 40px; border-radius: 24px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 20px 25px rgba(0,0,0,0.1); border-top: 5px solid var(--accent); }
+        .login-card input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #e2e8f0; border-radius: 12px; outline: none; text-align: center; font-size: 1rem; }
+        .btn-login { background: var(--primary); color: white; width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+
+        /* الواجهة الرئيسية */
+        #app { display: none; padding: 15px; }
+        .header-card { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; padding: 25px; border-radius: 20px; text-align: center; margin-bottom: 20px; position: relative; }
+        .badge { position: absolute; top: 15px; right: 15px; background: var(--accent); color: black; padding: 4px 10px; border-radius: 50px; font-size: 0.7rem; font-weight: bold; }
+        
+        .box { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 0.85rem; }
+        .pick-row { display: flex; gap: 5px; }
+        select { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem; }
+        
+        .btn-calc { background: var(--primary); color: white; width: 100%; padding: 15px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; }
+        .result-box { background: #ecfdf5; border: 2px solid #10b981; padding: 15px; border-radius: 15px; text-align: center; margin-top: 15px; display: none; }
+        
+        .whatsapp-btn { background: #25d366; color: white; border: none; padding: 12px; border-radius: 12px; width: 100%; margin-top: 10px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        
+        /* السجلات */
+        .log-item { background: #f1f5f9; padding: 12px; border-radius: 10px; margin-bottom: 10px; border-right: 4px solid var(--accent); position: relative; }
+        .admin-view { border-right-color: #4f46e5; }
+        
+        .tab-btn { padding: 10px 20px; border: none; background: none; cursor: pointer; font-weight: bold; border-bottom: 2px solid transparent; }
+        .tab-btn.active { border-bottom-color: var(--primary); color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="login-card">
+        <h1 style="margin:0; font-size: 3rem;">🦅</h1>
+        <h2 style="color:var(--primary)">منصة الصقر لإدارة الأنظمة</h2>
+        <input type="text" id="u" placeholder="اسم المستخدم">
+        <input type="password" id="p" placeholder="كلمة المرور">
+        <button class="btn-login" onclick="login()">دخول النظام</button>
+        <p id="err" style="color:red; display:none; margin-top:10px; font-weight:bold;">بيانات الدخول خطأ!</p>
+    </div>
+</div>
+
+<div id="app">
+    <div class="header-card">
+        <span id="role" class="badge"></span>
+        <div class="btn-logout" onclick="location.reload()" style="position:absolute; top:15px; left:15px; cursor:pointer;"><i class="fas fa-power-off"></i></div>
+        <div style="font-size: 1.2rem; font-weight: bold;" id="nameDisplay"></div>
+        <div id="clock" style="font-size: 1.5rem; color: var(--accent); margin-top: 10px;">00:00:00</div>
+        <div style="font-size: 0.7rem; margin-top: 5px;">م. مهند التهامي - خبير أنظمة أمنية</div>
+    </div>
+
+    <div class="box">
+        <div class="input-group">
+            <label><i class="fas fa-video-slash"></i> وقت الـ DVR الحالي:</label>
+            <div class="pick-row" id="camTime"></div>
+        </div>
+        <div class="input-group">
+            <label><i class="fas fa-clock"></i> التوقيت الحقيقي المطلوب:</label>
+            <div class="pick-row" id="realTime"></div>
+        </div>
+        <button class="btn-calc" onclick="calculate()">احسب توقيت البحث</button>
+
+        <div id="result" class="result-box">
+            <div style="font-size: 0.8rem;">ابحث في الجهاز عن وقت:</div>
+            <div id="resTime" style="font-size: 1.6rem; font-weight: bold; color: var(--danger); margin: 5px 0;"></div>
+            
+            <button onclick="save()" style="width:100%; background: #4f46e5; color:white; border:none; padding:12px; border-radius:12px; cursor:pointer; font-weight:bold; margin-bottom:10px;">
+                <i class="fas fa-save"></i> حفظ في السجل
+            </button>
+            
+            <button id="waBtn" class="whatsapp-btn">
+                <i class="fab fa-whatsapp"></i> مشاركة التقرير
+            </button>
+        </div>
+    </div>
+
+    <div class="box">
+        <div id="adminTabs" style="display:none; margin-bottom:15px; border-bottom:1px solid #ddd;">
+            <button class="tab-btn active" onclick="showTab('my')">سجلاتي</button>
+            <button class="tab-btn" onclick="showTab('all')">رقابة الفنيين</button>
+        </div>
+        <h3 id="logTitle" style="margin-top:0; font-size:1rem;">🕒 السجل</h3>
+        <div id="logList"></div>
+        <button id="clearAll" onclick="clearAll()" style="display:none; width:100%; color:red; border:1px solid red; background:none; margin-top:15px; padding:10px; border-radius:12px; font-weight:bold;">تصفير سجل النظام</button>
+    </div>
+</div>
+
+<script>
+    // --- قاعدة بيانات الحسابات المحدثة بالكامل ---
+    const users = [
+        { id: "Eltohamy", pass: "551855125500", name: "م. مهند التهامي", role: "admin" },
+        { id: "Moheb", pass: "0102030", name: "محب", role: "user" },
+        { id: "Elhgrasy", pass: "203010", name: "الهجراسي", role: "user" },
+        { id: "Bahe", pass: "55185512", name: "باهي", role: "user" }
+    ];
+
+    let current = null;
+    let view = 'my';
+    let lastCalcData = {};
+
+    function login() {
+        const uVal = document.getElementById('u').value;
+        const pVal = document.getElementById('p').value;
+        const user = users.find(u => u.id === uVal && u.pass === pVal);
+        
+        if(user) {
+            current = user;
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+            document.getElementById('nameDisplay').innerText = current.name;
+            document.getElementById('role').innerText = current.role === 'admin' ? "المدير العام" : "فني";
+            if(current.role === 'admin') document.getElementById('adminTabs').style.display = 'block';
+            start();
+        } else { document.getElementById('err').style.display = 'block'; }
+    }
+
+    function start() {
+        setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString('ar-EG'); }, 1000);
+        build('camTime'); build('realTime');
+        render();
+    }
+
+    function build(id) {
+        const el = document.getElementById(id), n = new Date();
+        el.innerHTML = `<select class="d">${o(1,31,n.getDate())}</select><select class="m">${o(1,12,n.getMonth()+1)}</select><select class="y">${o(2025,2030,n.getFullYear())}</select><select class="h">${o(0,23,n.getHours())}</select><select class="i">${o(0,59,n.getMinutes())}</select>`;
+    }
+    function o(s,e,v) { let r=""; for(let i=s;i<=e;i++) r+=`<option value="${i}" ${i==v?'selected':''}>${i<10?'0'+i:i}</option>`; return r; }
+
+    function calculate() {
+        const cam = get('camTime'), real = get('realTime'), diff = new Date() - cam;
+        const res = new Date(real.getTime() - diff);
+        
+        lastCalcData = {
+            res: res.toLocaleString('ar-EG'),
+            real: real.toLocaleString('ar-EG'),
+            diff: `${Math.floor(Math.abs(diff)/3600000)} ساعة و ${Math.floor((Math.abs(diff)%3600000)/60000)} دقيقة`,
+            status: diff > 0 ? "متأخر" : "مقدم"
+        };
+
+        document.getElementById('resTime').innerText = lastCalcData.res;
+        document.getElementById('result').style.display = 'block';
+        
+        document.getElementById('waBtn').onclick = () => {
+            const title = prompt("اكتب اسم الموقع/العميل:");
+            const msg = `*تقرير فحص أنظمة أمنية*%0A---------------------------%0A*المسؤول:* ${current.name}%0A*الموقع:* ${title || 'غير محدد'}%0A*الوقت الحقيقي:* ${lastCalcData.real}%0A*وقت الـ DVR للبحث:* ${lastCalcData.res}%0A*الفارق:* ${lastCalcData.diff}%0A---------------------------%0A_منصة م. مهند التهامي_`;
+            window.open(`https://wa.me/?text=${msg}`);
+        }
+    }
+
+    function get(id) {
+        const e = document.getElementById(id);
+        return new Date(e.querySelector('.y').value, e.querySelector('.m').value-1, e.querySelector('.d').value, e.querySelector('.h').value, e.querySelector('.i').value);
+    }
+
+    function save() {
+        const title = prompt("اسم الموقع:"); if(!title) return;
+        const log = { id: Date.now(), uId: current.id, uName: current.name, title, res: lastCalcData.res, diff: lastCalcData.diff };
+        let logs = JSON.parse(localStorage.getItem('eagle_v6_data') || '[]');
+        logs.unshift(log);
+        localStorage.setItem('eagle_v6_data', JSON.stringify(logs));
+        render();
+    }
+
+    function showTab(t) {
+        view = t;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById('logTitle').innerText = t === 'my' ? "🕒 عملياتي" : "🔍 رقابة جميع الفنيين";
+        render();
+    }
+
+    function render() {
+        let logs = JSON.parse(localStorage.getItem('eagle_v6_data') || '[]');
+        const list = document.getElementById('logList');
+        document.getElementById('clearAll').style.display = (current.role === 'admin' && logs.length > 0) ? 'block' : 'none';
+        if(view === 'my') logs = logs.filter(l => l.uId === current.id);
+
+        list.innerHTML = logs.map(l => `
+            <div class="log-item ${view === 'all' ? 'admin-view' : ''}">
+                ${view === 'all' ? `<small style="color:#4f46e5; font-weight:bold;">بواسطة: ${l.uName}</small><br>` : ''}
+                <b>الموقع: ${l.title}</b><br>
+                <span style="color:var(--danger); font-weight:bold;">وقت البحث: ${l.res}</span><br>
+                <small>${l.diff}</small>
+            </div>
+        `).join('') || '<p style="text-align:center; color:#999;">السجل فارغ</p>';
+    }
+
+    function clearAll() { if(confirm("هل تريد مسح سجل المنصة بالكامل؟")) { localStorage.removeItem('eagle_v6_data'); render(); } }
+</script>
+</body>
+</html>
